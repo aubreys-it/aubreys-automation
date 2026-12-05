@@ -1,0 +1,34 @@
+{
+    "name": "DS_domesday_Table",
+    "properties": {
+        "linkedServiceName": {
+            "referenceName": "ls_sql_domesday_mi",
+            "type": "LinkedServiceReference"
+        },
+        "parameters": {
+            "schemaName": {
+                "type": "string",
+                "defaultValue": "ig"
+            },
+            "tableName": {
+                "type": "string"
+            }
+        },
+        "folder": {
+            "name": "InfoGenesis"
+        },
+        "annotations": [],
+        "type": "AzureSqlTable",
+        "schema": [],
+        "typeProperties": {
+            "schema": {
+                "value": "@dataset().schemaName",
+                "type": "Expression"
+            },
+            "table": {
+                "value": "@dataset().tableName",
+                "type": "Expression"
+            }
+        }
+    }
+}
