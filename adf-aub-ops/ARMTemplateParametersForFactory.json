@@ -32,6 +32,18 @@
 		"ls_sql_domesday_mi_properties_typeProperties_database": {
 			"value": "domesday"
 		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer": {
+			"value": "infogenesis"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_subject": {
+			"value": "orders"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_businessDate": {
+			"value": "auto"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_onlyLocFolders": {
+			"value": []
+		},
 		"tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing": {
 			"value": false
 		},

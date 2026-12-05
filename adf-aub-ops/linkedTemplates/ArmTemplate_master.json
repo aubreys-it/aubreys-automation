@@ -43,6 +43,22 @@
 			"type": "string",
 			"defaultValue": "domesday"
 		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer": {
+			"type": "string",
+			"defaultValue": "infogenesis"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_subject": {
+			"type": "string",
+			"defaultValue": "orders"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_businessDate": {
+			"type": "string",
+			"defaultValue": "auto"
+		},
+		"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_onlyLocFolders": {
+			"type": "array",
+			"defaultValue": []
+		},
 		"tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing": {
 			"type": "bool",
 			"defaultValue": false
@@ -112,6 +128,36 @@
 					},
 					"ls_sftp_ig_properties_typeProperties_userName": {
 						"value": "[parameters('ls_sftp_ig_properties_typeProperties_userName')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "adf-aub-ops_ArmTemplate_1",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_1.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
+					"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer": {
+						"value": "[parameters('tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer')]"
+					},
+					"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_subject": {
+						"value": "[parameters('tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_subject')]"
+					},
+					"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_businessDate": {
+						"value": "[parameters('tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_businessDate')]"
+					},
+					"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_onlyLocFolders": {
+						"value": "[parameters('tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_onlyLocFolders')]"
 					},
 					"tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing": {
 						"value": "[parameters('tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing')]"
@@ -127,7 +173,9 @@
 					}
 				}
 			},
-			"dependsOn": []
+			"dependsOn": [
+				"[resourceId('Microsoft.Resources/deployments', 'adf-aub-ops_ArmTemplate_0')]"
+			]
 		}
 	]
 }

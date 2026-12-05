@@ -42,22 +42,6 @@
 		"ls_sftp_ig_properties_typeProperties_userName": {
 			"type": "string",
 			"defaultValue": "AUBR1.ftpadmin"
-		},
-		"tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing": {
-			"type": "bool",
-			"defaultValue": false
-		},
-		"tr_menus_daily_0730_properties_pl_menus_daily_parameters_missingSeverity": {
-			"type": "string",
-			"defaultValue": "WARN"
-		},
-		"tr_menus_retry_0815_properties_pl_menus_daily_parameters_onlyMissing": {
-			"type": "bool",
-			"defaultValue": true
-		},
-		"tr_menus_retry_0815_properties_pl_menus_daily_parameters_missingSeverity": {
-			"type": "string",
-			"defaultValue": "ERROR"
 		}
 	},
 	"variables": {
@@ -126,6 +110,145 @@
 				}
 			},
 			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_aubdatain_binary')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_aubdatain",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"container": {
+						"type": "string"
+					},
+					"folderPath": {
+						"type": "string"
+					},
+					"fileName": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().fileName",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().container",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_aubdatain')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_aubdatain_delimitedtext')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_aubdatain",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"container": {
+						"type": "string"
+					},
+					"folderPath": {
+						"type": "string"
+					},
+					"fileName": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().fileName",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().container",
+							"type": "Expression"
+						}
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": false,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_aubdatain')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_aubdatain_folder')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_aubdatain",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"container": {
+						"type": "string"
+					},
+					"folderPath": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": {
+							"value": "@dataset().container",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_aubdatain')]"
+			]
 		},
 		{
 			"name": "[concat(parameters('factoryName'), '/ds_datain_binary')]",
@@ -209,6 +332,45 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_domesday_table')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_sql_domesday_mi",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"schemaName": {
+						"type": "string",
+						"defaultValue": "ig"
+					},
+					"tableName": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": {
+						"value": "@dataset().schemaName",
+						"type": "Expression"
+					},
+					"table": {
+						"value": "@dataset().tableName",
+						"type": "Expression"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_sql_domesday')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -218,7 +380,7 @@
 					"type": "LinkedServiceReference"
 				},
 				"folder": {
-					"name": "domesday"
+					"name": "infogenesis"
 				},
 				"annotations": [],
 				"type": "AzureSqlTable",
@@ -288,6 +450,486 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_kv_automation')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ig_ingest_file')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Ingest one IG export file for one location: archive to dated csv, stage, load, clear landing.",
+				"activities": [
+					{
+						"name": "GetMeta_LandingFile",
+						"type": "GetMetadata",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 120,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataset": {
+								"referenceName": "ds_aubdatain_binary",
+								"type": "DatasetReference",
+								"parameters": {
+									"container": {
+										"value": "@pipeline().parameters.sourceContainer",
+										"type": "Expression"
+									},
+									"folderPath": {
+										"value": "@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}",
+										"type": "Expression"
+									},
+									"fileName": {
+										"value": "@pipeline().parameters.fileName",
+										"type": "Expression"
+									}
+								}
+							},
+							"fieldList": [
+								"exists",
+								"lastModified",
+								"size"
+							],
+							"storeSettings": {
+								"type": "AzureBlobFSReadSettings",
+								"recursive": false
+							},
+							"formatSettings": {
+								"type": "BinaryReadSettings"
+							}
+						}
+					},
+					{
+						"name": "If_MissingAndRequired",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "GetMeta_LandingFile",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@and(not(activity('GetMeta_LandingFile').output.exists), pipeline().parameters.isRequired)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "Fail_MissingFile",
+									"type": "Fail",
+									"dependsOn": [],
+									"userProperties": [],
+									"typeProperties": {
+										"message": {
+											"value": "@{pipeline().parameters.fileName} not found in @{pipeline().parameters.sourceContainer}/@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}. Did the IG export run?",
+											"type": "Expression"
+										},
+										"errorCode": "IG_FILE_MISSING"
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "If_FileExists",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "If_MissingAndRequired",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@activity('GetMeta_LandingFile').output.exists",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "Set_BizDate",
+									"description": "Business date = override param (yyyy-MM-dd), or if 'auto': (file lastModified in Eastern) minus 1 day.",
+									"type": "SetVariable",
+									"dependsOn": [],
+									"policy": {
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "bizDate",
+										"value": {
+											"value": "@if(or(empty(pipeline().parameters.businessDate), equals(toLower(pipeline().parameters.businessDate), 'auto')), formatDateTime(addDays(convertFromUtc(activity('GetMeta_LandingFile').output.lastModified, 'Eastern Standard Time'), -1), 'yyyy-MM-dd'), pipeline().parameters.businessDate)",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Set_ArchiveFile",
+									"type": "SetVariable",
+									"dependsOn": [
+										{
+											"activity": "Set_BizDate",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "archiveFile",
+										"value": {
+											"value": "@{replace(variables('bizDate'), '-', '')}_@{pipeline().parameters.locFolder}_@{pipeline().parameters.fileCode}.csv",
+											"type": "Expression"
+										}
+									}
+								},
+								{
+									"name": "Copy_RawToArchiveCsv",
+									"description": "Byte-for-byte copy of the landed file to the dated csv archive path.",
+									"type": "Copy",
+									"dependsOn": [
+										{
+											"activity": "Set_ArchiveFile",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 1,
+										"retryIntervalInSeconds": 120,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "BinarySource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": false
+											}
+										},
+										"sink": {
+											"type": "BinarySink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											}
+										},
+										"enableStaging": false
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_aubdatain_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": {
+													"value": "@pipeline().parameters.sourceContainer",
+													"type": "Expression"
+												},
+												"folderPath": {
+													"value": "@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}",
+													"type": "Expression"
+												},
+												"fileName": {
+													"value": "@pipeline().parameters.fileName",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_aubdatain_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": {
+													"value": "@pipeline().parameters.sourceContainer",
+													"type": "Expression"
+												},
+												"folderPath": {
+													"value": "@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}/csv/@{pipeline().parameters.fileType}",
+													"type": "Expression"
+												},
+												"fileName": {
+													"value": "@variables('archiveFile')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "Copy_ArchiveCsvToStaging",
+									"description": "Load the dated archive csv (not the landing file) into the text staging table.",
+									"type": "Copy",
+									"dependsOn": [
+										{
+											"activity": "Copy_RawToArchiveCsv",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 1,
+										"retryIntervalInSeconds": 120,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "DelimitedTextSource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": false
+											},
+											"formatSettings": {
+												"type": "DelimitedTextReadSettings"
+											}
+										},
+										"sink": {
+											"type": "AzureSqlSink",
+											"preCopyScript": {
+												"value": "TRUNCATE TABLE @{pipeline().parameters.stagingTable};",
+												"type": "Expression"
+											},
+											"writeBehavior": "insert",
+											"sqlWriterUseTableLock": true
+										},
+										"enableStaging": false,
+										"translator": {
+											"value": "@json(pipeline().parameters.columnMapping)",
+											"type": "Expression"
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_aubdatain_delimitedtext",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": {
+													"value": "@pipeline().parameters.sourceContainer",
+													"type": "Expression"
+												},
+												"folderPath": {
+													"value": "@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}/csv/@{pipeline().parameters.fileType}",
+													"type": "Expression"
+												},
+												"fileName": {
+													"value": "@variables('archiveFile')",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_domesday_table",
+											"type": "DatasetReference",
+											"parameters": {
+												"schemaName": {
+													"value": "@split(pipeline().parameters.stagingTable, '.')[0]",
+													"type": "Expression"
+												},
+												"tableName": {
+													"value": "@split(pipeline().parameters.stagingTable, '.')[1]",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "SP_LoadTarget",
+									"description": "Typed, validated, idempotent load from staging into the target table.",
+									"type": "SqlServerStoredProcedure",
+									"dependsOn": [
+										{
+											"activity": "Copy_ArchiveCsvToStaging",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 120,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"storedProcedureName": {
+											"value": "@pipeline().parameters.loadProc",
+											"type": "Expression"
+										},
+										"storedProcedureParameters": {
+											"locId": {
+												"value": {
+													"value": "@int(pipeline().parameters.locFolder)",
+													"type": "Expression"
+												},
+												"type": "Int32"
+											},
+											"sourceFile": {
+												"value": {
+													"value": "@{pipeline().parameters.sourceContainer}/@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}/csv/@{pipeline().parameters.fileType}/@{variables('archiveFile')}",
+													"type": "Expression"
+												},
+												"type": "String"
+											},
+											"businessDate": {
+												"value": {
+													"value": "@variables('bizDate')",
+													"type": "Expression"
+												},
+												"type": "String"
+											},
+											"pipelineRunId": {
+												"value": {
+													"value": "@pipeline().RunId",
+													"type": "Expression"
+												},
+												"type": "String"
+											}
+										}
+									},
+									"linkedServiceName": {
+										"referenceName": "ls_sql_domesday_mi",
+										"type": "LinkedServiceReference"
+									}
+								},
+								{
+									"name": "Delete_LandingFile",
+									"description": "Clear the landing file only after a successful load, so a missed export can't silently reload yesterday's file.",
+									"type": "Delete",
+									"dependsOn": [
+										{
+											"activity": "SP_LoadTarget",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.01:00:00",
+										"retry": 1,
+										"retryIntervalInSeconds": 120,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"dataset": {
+											"referenceName": "ds_aubdatain_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"container": {
+													"value": "@pipeline().parameters.sourceContainer",
+													"type": "Expression"
+												},
+												"folderPath": {
+													"value": "@{pipeline().parameters.subject}/@{pipeline().parameters.locFolder}",
+													"type": "Expression"
+												},
+												"fileName": {
+													"value": "@pipeline().parameters.fileName",
+													"type": "Expression"
+												}
+											}
+										},
+										"enableLogging": false,
+										"storeSettings": {
+											"type": "AzureBlobFSReadSettings",
+											"recursive": false
+										}
+									}
+								}
+							]
+						}
+					}
+				],
+				"concurrency": 1,
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"sourceContainer": {
+						"type": "string",
+						"defaultValue": "infogenesis"
+					},
+					"subject": {
+						"type": "string",
+						"defaultValue": "orders"
+					},
+					"locFolder": {
+						"type": "string"
+					},
+					"fileName": {
+						"type": "string"
+					},
+					"fileType": {
+						"type": "string"
+					},
+					"fileCode": {
+						"type": "string"
+					},
+					"stagingTable": {
+						"type": "string"
+					},
+					"loadProc": {
+						"type": "string"
+					},
+					"columnMapping": {
+						"type": "string"
+					},
+					"isRequired": {
+						"type": "bool",
+						"defaultValue": true
+					},
+					"businessDate": {
+						"type": "string",
+						"defaultValue": "auto"
+					}
+				},
+				"variables": {
+					"bizDate": {
+						"type": "String"
+					},
+					"archiveFile": {
+						"type": "String"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_aubdatain_binary')]",
+				"[concat(variables('factoryId'), '/datasets/ds_aubdatain_delimitedtext')]",
+				"[concat(variables('factoryId'), '/datasets/ds_domesday_table')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]"
 			]
 		},
 		{
@@ -2009,6 +2651,161 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/pl_ig_ingest_location')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Run every enabled file in ig.etl_file_config for one location folder.",
+				"activities": [
+					{
+						"name": "Lookup_FileConfig",
+						"type": "Lookup",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.01:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 120,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": {
+									"value": "SELECT fileName, fileType, fileCode, stagingTable, loadProc, columnMapping, isRequired\nFROM ig.etl_file_config\nWHERE sourceSystem = '@{pipeline().parameters.sourceContainer}'\n  AND subject = '@{pipeline().parameters.subject}'\n  AND isEnabled = 1\nORDER BY loadOrder, fileName;",
+									"type": "Expression"
+								},
+								"queryTimeout": "00:05:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_domesday_table",
+								"type": "DatasetReference",
+								"parameters": {
+									"schemaName": "ig",
+									"tableName": "etl_file_config"
+								}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "ForEach_File",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "Lookup_FileConfig",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('Lookup_FileConfig').output.value",
+								"type": "Expression"
+							},
+							"isSequential": true,
+							"activities": [
+								{
+									"name": "Exec_IngestFile",
+									"type": "ExecutePipeline",
+									"dependsOn": [],
+									"policy": {
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"pipeline": {
+											"referenceName": "pl_ig_ingest_file",
+											"type": "PipelineReference"
+										},
+										"waitOnCompletion": true,
+										"parameters": {
+											"sourceContainer": {
+												"value": "@pipeline().parameters.sourceContainer",
+												"type": "Expression"
+											},
+											"subject": {
+												"value": "@pipeline().parameters.subject",
+												"type": "Expression"
+											},
+											"locFolder": {
+												"value": "@pipeline().parameters.locFolder",
+												"type": "Expression"
+											},
+											"fileName": {
+												"value": "@item().fileName",
+												"type": "Expression"
+											},
+											"fileType": {
+												"value": "@item().fileType",
+												"type": "Expression"
+											},
+											"fileCode": {
+												"value": "@item().fileCode",
+												"type": "Expression"
+											},
+											"stagingTable": {
+												"value": "@item().stagingTable",
+												"type": "Expression"
+											},
+											"loadProc": {
+												"value": "@item().loadProc",
+												"type": "Expression"
+											},
+											"columnMapping": {
+												"value": "@item().columnMapping",
+												"type": "Expression"
+											},
+											"isRequired": {
+												"value": "@item().isRequired",
+												"type": "Expression"
+											},
+											"businessDate": {
+												"value": "@pipeline().parameters.businessDate",
+												"type": "Expression"
+											}
+										}
+									}
+								}
+							]
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"sourceContainer": {
+						"type": "string",
+						"defaultValue": "infogenesis"
+					},
+					"subject": {
+						"type": "string",
+						"defaultValue": "orders"
+					},
+					"locFolder": {
+						"type": "string"
+					},
+					"businessDate": {
+						"type": "string",
+						"defaultValue": "auto"
+					}
+				},
+				"folder": {
+					"name": "infogenesis"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_domesday_table')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_ig_ingest_file')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/pl_menus_ingest_store')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -2663,762 +3460,6 @@
 				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]",
 				"[concat(variables('factoryId'), '/datasets/ds_datain_binary')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_fn_ig_etl')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/tr_ops_watchdog_0930')]",
-			"type": "Microsoft.DataFactory/factories/triggers",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Alerts on any expected feed that has not arrived (catches pipelines that never ran).",
-				"annotations": [],
-				"runtimeState": "Stopped",
-				"pipelines": [
-					{
-						"pipelineReference": {
-							"referenceName": "pl_ops_watchdog",
-							"type": "PipelineReference"
-						},
-						"parameters": {}
-					}
-				],
-				"type": "ScheduleTrigger",
-				"typeProperties": {
-					"recurrence": {
-						"frequency": "Day",
-						"interval": 1,
-						"startTime": "2026-10-20T00:00:00",
-						"timeZone": "Eastern Standard Time",
-						"schedule": {
-							"minutes": [
-								30
-							],
-							"hours": [
-								9
-							]
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/pl_ops_watchdog')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_menus_core')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Get stores",
-						"type": "Lookup",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.00:10:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderStoredProcedureName": "menu.usp_stores_to_load",
-								"storedProcedureParameters": {
-									"onlyMissing": {
-										"type": "Boolean",
-										"value": {
-											"value": "@pipeline().parameters.onlyMissing",
-											"type": "Expression"
-										}
-									}
-								},
-								"queryTimeout": "00:10:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "ds_sql_domesday",
-								"type": "DatasetReference",
-								"parameters": {}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "Ingest each store",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Get stores",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Get stores').output.value",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"batchCount": 6,
-							"activities": [
-								{
-									"name": "Ingest store",
-									"type": "ExecutePipeline",
-									"dependsOn": [],
-									"policy": {
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"pipeline": {
-											"referenceName": "pl_menus_ingest_store",
-											"type": "PipelineReference"
-										},
-										"waitOnCompletion": true,
-										"parameters": {
-											"runId": {
-												"value": "@pipeline().parameters.runId",
-												"type": "Expression"
-											},
-											"locId": {
-												"value": "@item().locId",
-												"type": "Expression"
-											},
-											"nn": {
-												"value": "@item().nn",
-												"type": "Expression"
-											},
-											"maxFileAgeHours": {
-												"value": "@pipeline().parameters.maxFileAgeHours",
-												"type": "Expression"
-											},
-											"rejectThresholdPct": {
-												"value": "@pipeline().parameters.rejectThresholdPct",
-												"type": "Expression"
-											},
-											"missingSeverity": {
-												"value": "@pipeline().parameters.missingSeverity",
-												"type": "Expression"
-											}
-										}
-									}
-								}
-							]
-						}
-					},
-					{
-						"name": "Stage each table",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Ingest each store",
-								"dependencyConditions": [
-									"Completed"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@json('[{\"entity\": \"item\", \"table\": \"mi_item\"}, {\"entity\": \"price_level\", \"table\": \"mi_price_level\"}, {\"entity\": \"store_price_level\", \"table\": \"mi_store_price_level\"}, {\"entity\": \"sku_code\", \"table\": \"mi_sku_code\"}, {\"entity\": \"choice_group\", \"table\": \"mi_choice_group\"}, {\"entity\": \"kitchen_printer\", \"table\": \"mi_kitchen_printer\"}]')",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"batchCount": 6,
-							"activities": [
-								{
-									"name": "Check parsed files",
-									"type": "GetMetadata",
-									"dependsOn": [],
-									"policy": {
-										"retry": 0,
-										"retryIntervalInSeconds": 30,
-										"secureOutput": false,
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"dataset": {
-											"referenceName": "ds_datain_csv",
-											"type": "DatasetReference",
-											"parameters": {
-												"folderPath": {
-													"value": "@concat('menu_items/parsed/', pipeline().parameters.runId, '/', item().entity)",
-													"type": "Expression"
-												}
-											}
-										},
-										"fieldList": [
-											"exists"
-										],
-										"storeSettings": {
-											"type": "AzureBlobFSReadSettings",
-											"recursive": false
-										},
-										"formatSettings": {
-											"type": "DelimitedTextReadSettings"
-										}
-									}
-								},
-								{
-									"name": "If any parsed",
-									"type": "IfCondition",
-									"dependsOn": [
-										{
-											"activity": "Check parsed files",
-											"dependencyConditions": [
-												"Succeeded"
-											]
-										}
-									],
-									"userProperties": [],
-									"typeProperties": {
-										"expression": {
-											"value": "@activity('Check parsed files').output.exists",
-											"type": "Expression"
-										},
-										"ifTrueActivities": [
-											{
-												"name": "Copy to staging",
-												"type": "Copy",
-												"dependsOn": [],
-												"policy": {
-													"timeout": "0.00:15:00",
-													"retry": 1,
-													"retryIntervalInSeconds": 30
-												},
-												"userProperties": [],
-												"typeProperties": {
-													"source": {
-														"type": "DelimitedTextSource",
-														"storeSettings": {
-															"type": "AzureBlobFSReadSettings",
-															"recursive": false,
-															"wildcardFolderPath": {
-																"value": "@concat('menu_items/parsed/', pipeline().parameters.runId, '/', item().entity)",
-																"type": "Expression"
-															},
-															"wildcardFileName": "*.csv"
-														},
-														"formatSettings": {
-															"type": "DelimitedTextReadSettings"
-														}
-													},
-													"sink": {
-														"type": "AzureSqlSink",
-														"preCopyScript": {
-															"value": "@concat('DELETE FROM stg.', item().table, ';')",
-															"type": "Expression"
-														},
-														"writeBehavior": "insert",
-														"sqlWriterUseTableLock": false,
-														"disableMetricsCollection": false
-													},
-													"enableStaging": false,
-													"translator": {
-														"type": "TabularTranslator",
-														"typeConversion": true,
-														"typeConversionSettings": {
-															"allowDataTruncation": false,
-															"treatBooleanAsNumber": false
-														}
-													}
-												},
-												"inputs": [
-													{
-														"referenceName": "ds_datain_csv",
-														"type": "DatasetReference",
-														"parameters": {
-															"folderPath": {
-																"value": "@concat('menu_items/parsed/', pipeline().parameters.runId, '/', item().entity)",
-																"type": "Expression"
-															}
-														}
-													}
-												],
-												"outputs": [
-													{
-														"referenceName": "ds_sql_stg_table",
-														"type": "DatasetReference",
-														"parameters": {
-															"tableName": {
-																"value": "@item().table",
-																"type": "Expression"
-															}
-														}
-													}
-												]
-											}
-										]
-									}
-								}
-							]
-						}
-					},
-					{
-						"name": "Merge into ig",
-						"type": "Lookup",
-						"dependsOn": [
-							{
-								"activity": "Stage each table",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.00:10:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderStoredProcedureName": "ig.usp_mi_merge",
-								"storedProcedureParameters": {
-									"runId": {
-										"type": "String",
-										"value": {
-											"value": "@pipeline().parameters.runId",
-											"type": "Expression"
-										}
-									}
-								},
-								"queryTimeout": "00:10:00",
-								"partitionOption": "None"
-							},
-							"dataset": {
-								"referenceName": "ds_sql_domesday",
-								"type": "DatasetReference",
-								"parameters": {}
-							},
-							"firstRowOnly": false
-						}
-					},
-					{
-						"name": "Check IG data quality",
-						"type": "SqlServerStoredProcedure",
-						"dependsOn": [
-							{
-								"activity": "Merge into ig",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.00:10:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"storedProcedureName": "menu.usp_check_ig_quality",
-							"storedProcedureParameters": {
-								"runId": {
-									"value": {
-										"value": "@pipeline().parameters.runId",
-										"type": "Expression"
-									},
-									"type": "String"
-								}
-							}
-						},
-						"linkedServiceName": {
-							"referenceName": "ls_sql_domesday_mi",
-							"type": "LinkedServiceReference"
-						}
-					},
-					{
-						"name": "Publish each store",
-						"type": "ForEach",
-						"dependsOn": [
-							{
-								"activity": "Check IG data quality",
-								"dependencyConditions": [
-									"Completed"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"items": {
-								"value": "@activity('Get stores').output.value",
-								"type": "Expression"
-							},
-							"isSequential": false,
-							"batchCount": 6,
-							"activities": [
-								{
-									"name": "Publish store",
-									"type": "ExecutePipeline",
-									"dependsOn": [],
-									"policy": {
-										"secureInput": false
-									},
-									"userProperties": [],
-									"typeProperties": {
-										"pipeline": {
-											"referenceName": "pl_menus_publish_store",
-											"type": "PipelineReference"
-										},
-										"waitOnCompletion": true,
-										"parameters": {
-											"runId": {
-												"value": "@pipeline().parameters.runId",
-												"type": "Expression"
-											},
-											"locId": {
-												"value": "@item().locId",
-												"type": "Expression"
-											},
-											"nn": {
-												"value": "@item().nn",
-												"type": "Expression"
-											}
-										}
-									}
-								}
-							]
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"runId": {
-						"type": "string"
-					},
-					"onlyMissing": {
-						"type": "bool",
-						"defaultValue": false
-					},
-					"maxFileAgeHours": {
-						"type": "int",
-						"defaultValue": 20
-					},
-					"rejectThresholdPct": {
-						"type": "float",
-						"defaultValue": 1
-					},
-					"missingSeverity": {
-						"type": "string",
-						"defaultValue": "ERROR"
-					}
-				},
-				"folder": {
-					"name": "menus"
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_sql_domesday')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_menus_ingest_store')]",
-				"[concat(variables('factoryId'), '/datasets/ds_datain_csv')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_menus_publish_store')]",
-				"[concat(variables('factoryId'), '/datasets/ds_sql_stg_table')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_menus_daily')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Start run log",
-						"type": "SqlServerStoredProcedure",
-						"dependsOn": [],
-						"policy": {
-							"timeout": "0.00:10:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"storedProcedureName": "ops.usp_run_start",
-							"storedProcedureParameters": {
-								"runId": {
-									"value": {
-										"value": "@pipeline().RunId",
-										"type": "Expression"
-									},
-									"type": "String"
-								},
-								"domainCode": {
-									"value": "menus",
-									"type": "String"
-								},
-								"pipelineName": {
-									"value": {
-										"value": "@pipeline().Pipeline",
-										"type": "Expression"
-									},
-									"type": "String"
-								},
-								"triggerName": {
-									"value": {
-										"value": "@pipeline().TriggerName",
-										"type": "Expression"
-									},
-									"type": "String"
-								},
-								"triggerType": {
-									"value": {
-										"value": "@pipeline().TriggerType",
-										"type": "Expression"
-									},
-									"type": "String"
-								}
-							}
-						},
-						"linkedServiceName": {
-							"referenceName": "ls_sql_domesday_mi",
-							"type": "LinkedServiceReference"
-						}
-					},
-					{
-						"name": "Run menus",
-						"type": "ExecutePipeline",
-						"dependsOn": [
-							{
-								"activity": "Start run log",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "pl_menus_core",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {
-								"runId": {
-									"value": "@pipeline().RunId",
-									"type": "Expression"
-								},
-								"onlyMissing": {
-									"value": "@pipeline().parameters.onlyMissing",
-									"type": "Expression"
-								},
-								"maxFileAgeHours": {
-									"value": "@pipeline().parameters.maxFileAgeHours",
-									"type": "Expression"
-								},
-								"rejectThresholdPct": {
-									"value": "@pipeline().parameters.rejectThresholdPct",
-									"type": "Expression"
-								},
-								"missingSeverity": {
-									"value": "@pipeline().parameters.missingSeverity",
-									"type": "Expression"
-								}
-							}
-						}
-					},
-					{
-						"name": "End run log",
-						"type": "SqlServerStoredProcedure",
-						"dependsOn": [
-							{
-								"activity": "Run menus",
-								"dependencyConditions": [
-									"Completed"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.00:10:00",
-							"retry": 1,
-							"retryIntervalInSeconds": 30,
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"storedProcedureName": "ops.usp_run_end",
-							"storedProcedureParameters": {
-								"runId": {
-									"value": {
-										"value": "@pipeline().RunId",
-										"type": "Expression"
-									},
-									"type": "String"
-								},
-								"failureMessage": {
-									"value": {
-										"value": "@coalesce(activity('Run menus')?.error?.message, '')",
-										"type": "Expression"
-									},
-									"type": "String"
-								}
-							}
-						},
-						"linkedServiceName": {
-							"referenceName": "ls_sql_domesday_mi",
-							"type": "LinkedServiceReference"
-						}
-					},
-					{
-						"name": "Send notifications",
-						"type": "ExecutePipeline",
-						"dependsOn": [
-							{
-								"activity": "End run log",
-								"dependencyConditions": [
-									"Completed"
-								]
-							}
-						],
-						"policy": {
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"pipeline": {
-								"referenceName": "pl_ops_notify",
-								"type": "PipelineReference"
-							},
-							"waitOnCompletion": true,
-							"parameters": {
-								"runId": {
-									"value": "@pipeline().RunId",
-									"type": "Expression"
-								}
-							}
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"onlyMissing": {
-						"type": "bool",
-						"defaultValue": false
-					},
-					"maxFileAgeHours": {
-						"type": "int",
-						"defaultValue": 20
-					},
-					"rejectThresholdPct": {
-						"type": "float",
-						"defaultValue": 1
-					},
-					"missingSeverity": {
-						"type": "string",
-						"defaultValue": "ERROR"
-					}
-				},
-				"folder": {
-					"name": "menus"
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_menus_core')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_ops_notify')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/tr_menus_daily_0730')]",
-			"type": "Microsoft.DataFactory/factories/triggers",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Daily menu load. A missing/stale IG file is only a WARN here because the 8:15 retry follows.",
-				"annotations": [],
-				"runtimeState": "Stopped",
-				"pipelines": [
-					{
-						"pipelineReference": {
-							"referenceName": "pl_menus_daily",
-							"type": "PipelineReference"
-						},
-						"parameters": {
-							"onlyMissing": "[parameters('tr_menus_daily_0730_properties_pl_menus_daily_parameters_onlyMissing')]",
-							"missingSeverity": "[parameters('tr_menus_daily_0730_properties_pl_menus_daily_parameters_missingSeverity')]"
-						}
-					}
-				],
-				"type": "ScheduleTrigger",
-				"typeProperties": {
-					"recurrence": {
-						"frequency": "Day",
-						"interval": 1,
-						"startTime": "2026-10-20T00:00:00",
-						"timeZone": "Eastern Standard Time",
-						"schedule": {
-							"minutes": [
-								30
-							],
-							"hours": [
-								7
-							]
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/pl_menus_daily')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/tr_menus_retry_0815')]",
-			"type": "Microsoft.DataFactory/factories/triggers",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Retries stores that did not load at 7:30. Still missing = ERROR alert.",
-				"annotations": [],
-				"runtimeState": "Stopped",
-				"pipelines": [
-					{
-						"pipelineReference": {
-							"referenceName": "pl_menus_daily",
-							"type": "PipelineReference"
-						},
-						"parameters": {
-							"onlyMissing": "[parameters('tr_menus_retry_0815_properties_pl_menus_daily_parameters_onlyMissing')]",
-							"missingSeverity": "[parameters('tr_menus_retry_0815_properties_pl_menus_daily_parameters_missingSeverity')]"
-						}
-					}
-				],
-				"type": "ScheduleTrigger",
-				"typeProperties": {
-					"recurrence": {
-						"frequency": "Day",
-						"interval": 1,
-						"startTime": "2026-10-20T00:00:00",
-						"timeZone": "Eastern Standard Time",
-						"schedule": {
-							"minutes": [
-								15
-							],
-							"hours": [
-								8
-							]
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/pipelines/pl_menus_daily')]"
 			]
 		}
 	]
