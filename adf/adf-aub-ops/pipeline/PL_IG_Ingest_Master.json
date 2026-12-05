@@ -138,9 +138,7 @@
 			},
 			"onlyLocFolders": {
 				"type": "array",
-				"defaultValue": [
-					26
-				]
+				"defaultValue": []
 			}
 		},
 		"folder": {
