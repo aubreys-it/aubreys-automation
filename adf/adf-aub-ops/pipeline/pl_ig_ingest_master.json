@@ -1,0 +1,146 @@
+{
+    "name": "pl_ig_ingest_master",
+    "properties": {
+        "description": "Discover location folders under <sourceContainer>/<subject>/ and ingest each one. Folder name = locId.",
+        "concurrency": 1,
+        "folder": {
+            "name": "infogenesis"
+        },
+        "annotations": [],
+        "parameters": {
+            "sourceContainer": {
+                "type": "string",
+                "defaultValue": "infogenesis"
+            },
+            "subject": {
+                "type": "string",
+                "defaultValue": "orders"
+            },
+            "businessDate": {
+                "type": "string",
+                "defaultValue": "auto"
+            },
+            "onlyLocFolders": {
+                "type": "array",
+                "defaultValue": []
+            }
+        },
+        "activities": [
+            {
+                "name": "GetMeta_LocationFolders",
+                "type": "GetMetadata",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.01:00:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 120,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "dataset": {
+                        "referenceName": "ds_aubdatain_folder",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "container": {
+                                "value": "@pipeline().parameters.sourceContainer",
+                                "type": "Expression"
+                            },
+                            "folderPath": {
+                                "value": "@pipeline().parameters.subject",
+                                "type": "Expression"
+                            }
+                        }
+                    },
+                    "fieldList": [
+                        "childItems"
+                    ],
+                    "storeSettings": {
+                        "type": "AzureBlobFSReadSettings",
+                        "recursive": false
+                    },
+                    "formatSettings": {
+                        "type": "BinaryReadSettings"
+                    }
+                }
+            },
+            {
+                "name": "Filter_LocationFolders",
+                "type": "Filter",
+                "dependsOn": [
+                    {
+                        "activity": "GetMeta_LocationFolders",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "description": "Folders only; if onlyLocFolders is set (e.g. [\"26\"]), restrict to those.",
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('GetMeta_LocationFolders').output.childItems",
+                        "type": "Expression"
+                    },
+                    "condition": {
+                        "value": "@and(equals(item().type, 'Folder'), or(empty(pipeline().parameters.onlyLocFolders), contains(pipeline().parameters.onlyLocFolders, item().name)))",
+                        "type": "Expression"
+                    }
+                }
+            },
+            {
+                "name": "ForEach_Location",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "Filter_LocationFolders",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('Filter_LocationFolders').output.Value",
+                        "type": "Expression"
+                    },
+                    "isSequential": true,
+                    "activities": [
+                        {
+                            "name": "Exec_IngestLocation",
+                            "type": "ExecutePipeline",
+                            "dependsOn": [],
+                            "policy": {
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "pipeline": {
+                                    "referenceName": "pl_ig_ingest_location",
+                                    "type": "PipelineReference"
+                                },
+                                "waitOnCompletion": true,
+                                "parameters": {
+                                    "sourceContainer": {
+                                        "value": "@pipeline().parameters.sourceContainer",
+                                        "type": "Expression"
+                                    },
+                                    "subject": {
+                                        "value": "@pipeline().parameters.subject",
+                                        "type": "Expression"
+                                    },
+                                    "locFolder": {
+                                        "value": "@item().name",
+                                        "type": "Expression"
+                                    },
+                                    "businessDate": {
+                                        "value": "@pipeline().parameters.businessDate",
+                                        "type": "Expression"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}

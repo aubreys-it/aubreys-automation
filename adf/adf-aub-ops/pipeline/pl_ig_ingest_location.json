@@ -1,0 +1,143 @@
+{
+    "name": "pl_ig_ingest_location",
+    "properties": {
+        "description": "Run every enabled file in ig.etl_file_config for one location folder.",
+        "folder": {
+            "name": "infogenesis"
+        },
+        "annotations": [],
+        "parameters": {
+            "sourceContainer": {
+                "type": "string",
+                "defaultValue": "infogenesis"
+            },
+            "subject": {
+                "type": "string",
+                "defaultValue": "orders"
+            },
+            "locFolder": {
+                "type": "string"
+            },
+            "businessDate": {
+                "type": "string",
+                "defaultValue": "auto"
+            }
+        },
+        "activities": [
+            {
+                "name": "Lookup_FileConfig",
+                "type": "Lookup",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.01:00:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 120,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "typeProperties": {
+                    "source": {
+                        "type": "AzureSqlSource",
+                        "sqlReaderQuery": {
+                            "value": "SELECT fileName, fileType, fileCode, stagingTable, loadProc, columnMapping, isRequired\nFROM ig.etl_file_config\nWHERE sourceSystem = '@{pipeline().parameters.sourceContainer}'\n  AND subject = '@{pipeline().parameters.subject}'\n  AND isEnabled = 1\nORDER BY loadOrder, fileName;",
+                            "type": "Expression"
+                        },
+                        "queryTimeout": "00:05:00",
+                        "partitionOption": "None"
+                    },
+                    "dataset": {
+                        "referenceName": "ds_domesday_table",
+                        "type": "DatasetReference",
+                        "parameters": {
+                            "schemaName": "ig",
+                            "tableName": "etl_file_config"
+                        }
+                    },
+                    "firstRowOnly": false
+                }
+            },
+            {
+                "name": "ForEach_File",
+                "type": "ForEach",
+                "dependsOn": [
+                    {
+                        "activity": "Lookup_FileConfig",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "items": {
+                        "value": "@activity('Lookup_FileConfig').output.value",
+                        "type": "Expression"
+                    },
+                    "isSequential": true,
+                    "activities": [
+                        {
+                            "name": "Exec_IngestFile",
+                            "type": "ExecutePipeline",
+                            "dependsOn": [],
+                            "policy": {
+                                "secureInput": false
+                            },
+                            "typeProperties": {
+                                "pipeline": {
+                                    "referenceName": "pl_ig_ingest_file",
+                                    "type": "PipelineReference"
+                                },
+                                "waitOnCompletion": true,
+                                "parameters": {
+                                    "sourceContainer": {
+                                        "value": "@pipeline().parameters.sourceContainer",
+                                        "type": "Expression"
+                                    },
+                                    "subject": {
+                                        "value": "@pipeline().parameters.subject",
+                                        "type": "Expression"
+                                    },
+                                    "locFolder": {
+                                        "value": "@pipeline().parameters.locFolder",
+                                        "type": "Expression"
+                                    },
+                                    "fileName": {
+                                        "value": "@item().fileName",
+                                        "type": "Expression"
+                                    },
+                                    "fileType": {
+                                        "value": "@item().fileType",
+                                        "type": "Expression"
+                                    },
+                                    "fileCode": {
+                                        "value": "@item().fileCode",
+                                        "type": "Expression"
+                                    },
+                                    "stagingTable": {
+                                        "value": "@item().stagingTable",
+                                        "type": "Expression"
+                                    },
+                                    "loadProc": {
+                                        "value": "@item().loadProc",
+                                        "type": "Expression"
+                                    },
+                                    "columnMapping": {
+                                        "value": "@item().columnMapping",
+                                        "type": "Expression"
+                                    },
+                                    "isRequired": {
+                                        "value": "@item().isRequired",
+                                        "type": "Expression"
+                                    },
+                                    "businessDate": {
+                                        "value": "@pipeline().parameters.businessDate",
+                                        "type": "Expression"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    }
+}
