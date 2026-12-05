@@ -1,0 +1,38 @@
+{
+    "name": "tr_ig_ingest_orders_daily",
+    "properties": {
+        "annotations": [],
+        "runtimeState": "Stopped",
+        "pipelines": [
+            {
+                "pipelineReference": {
+                    "referenceName": "pl_ig_ingest_master",
+                    "type": "PipelineReference"
+                },
+                "parameters": {
+                    "sourceContainer": "infogenesis",
+                    "subject": "orders",
+                    "businessDate": "auto",
+                    "onlyLocFolders": []
+                }
+            }
+        ],
+        "type": "ScheduleTrigger",
+        "typeProperties": {
+            "recurrence": {
+                "frequency": "Day",
+                "interval": 1,
+                "startTime": "2026-12-07T03:00:00",
+                "timeZone": "Eastern Standard Time",
+                "schedule": {
+                    "hours": [
+                        3
+                    ],
+                    "minutes": [
+                        0
+                    ]
+                }
+            }
+        }
+    }
+}
