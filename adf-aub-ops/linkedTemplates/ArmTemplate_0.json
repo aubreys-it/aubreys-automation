@@ -569,7 +569,7 @@
 									"typeProperties": {
 										"variableName": "bizDate",
 										"value": {
-											"value": "@if(or(empty(pipeline().parameters.businessDate), equals(toLower(pipeline().parameters.businessDate), 'auto')), formatDateTime(addDays(convertFromUtc(activity('GetMeta_LandingFile').output.lastModified, 'Eastern Standard Time'), -1), 'yyyy-MM-dd'), pipeline().parameters.businessDate)",
+											"value": "@if(or(empty(pipeline().parameters.businessDate), equals(toLower(pipeline().parameters.businessDate), 'auto')), formatDateTime(addDays(convertFromUtc(concat(formatDateTime(string(activity('GetMeta_LandingFile').output.lastModified), 'yyyy-MM-ddTHH:mm:ss'), 'Z'), 'Eastern Standard Time'), -1), 'yyyy-MM-dd'), pipeline().parameters.businessDate)",
 											"type": "Expression"
 										}
 									}
