@@ -25,7 +25,7 @@
 		},
 		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
 			"type": "string",
-			"defaultValue": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
+			"defaultValue": "https://aub-usf-etl.azurewebsites.net"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"type": "string",

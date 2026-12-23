@@ -18,7 +18,7 @@
 			"value": "https://aub-ig-etl-btfsheaedcfuhyby.eastus-01.azurewebsites.net"
 		},
 		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
-			"value": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
+			"value": "https://aub-usf-etl.azurewebsites.net"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"value": "https://kv-aub-automation.vault.azure.net/"
