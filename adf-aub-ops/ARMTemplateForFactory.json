@@ -4078,6 +4078,191 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/pl_usf_orders_auto')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Started by tr_usf_orders_incoming when a CSV lands in usfoods/orders/incoming. Real load (not a dry run), logged to ops and alerted on failure.",
+				"activities": [
+					{
+						"name": "start_run_log",
+						"type": "SqlServerStoredProcedure",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"storedProcedureName": "ops.usp_run_start",
+							"storedProcedureParameters": {
+								"runId": {
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"domainCode": {
+									"value": "usf_orders",
+									"type": "String"
+								},
+								"pipelineName": {
+									"value": {
+										"value": "@pipeline().Pipeline",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"triggerName": {
+									"value": {
+										"value": "@pipeline().TriggerName",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"triggerType": {
+									"value": {
+										"value": "@pipeline().TriggerType",
+										"type": "Expression"
+									},
+									"type": "String"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "ls_sql_domesday_mi",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "load_file",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "start_run_log",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_usf_ingest_orders",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"fileName": {
+									"value": "@pipeline().parameters.fileName",
+									"type": "Expression"
+								},
+								"dryRun": false,
+								"allowDuplicates": false
+							}
+						}
+					},
+					{
+						"name": "end_run_log",
+						"type": "SqlServerStoredProcedure",
+						"dependsOn": [
+							{
+								"activity": "load_file",
+								"dependencyConditions": [
+									"Completed"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"storedProcedureName": "ops.usp_run_end",
+							"storedProcedureParameters": {
+								"runId": {
+									"value": {
+										"value": "@pipeline().RunId",
+										"type": "Expression"
+									},
+									"type": "String"
+								},
+								"failureMessage": {
+									"value": {
+										"value": "@if(empty(activity('load_file')?.error?.message), '', concat(pipeline().parameters.fileName, ': ', coalesce(activity('load_file')?.error?.message, '')))",
+										"type": "Expression"
+									},
+									"type": "String"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "ls_sql_domesday_mi",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "send_notifications",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "end_run_log",
+								"dependencyConditions": [
+									"Completed"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_ops_notify",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"runId": {
+									"value": "@pipeline().RunId",
+									"type": "Expression"
+								}
+							}
+						}
+					}
+				],
+				"concurrency": 1,
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"fileName": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "usfoods"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_usf_ingest_orders')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_ops_notify')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_aubdatain_binary')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
