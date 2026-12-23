@@ -82,6 +82,14 @@
 		"tr_menus_retry_0815_properties_pl_menus_daily_parameters_missingSeverity": {
 			"type": "string",
 			"defaultValue": "ERROR"
+		},
+		"tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName": {
+			"type": "string",
+			"defaultValue": "@triggerBody().fileName"
+		},
+		"tr_usf_orders_incoming_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/8e1251cd-d0c0-4293-8898-73a6a980f05e/resourceGroups/rg-data-pipeline/providers/Microsoft.Storage/storageAccounts/aubdatain"
 		}
 	},
 	"variables": {
@@ -4927,6 +4935,39 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/pipelines/pl_ops_watchdog')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tr_usf_orders_incoming')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_usf_orders_auto",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"fileName": "[parameters('tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName')]"
+						}
+					}
+				],
+				"type": "BlobEventsTrigger",
+				"typeProperties": {
+					"blobPathBeginsWith": "/usfoods/blobs/orders/incoming/",
+					"blobPathEndsWith": ".csv",
+					"ignoreEmptyBlobs": true,
+					"scope": "[parameters('tr_usf_orders_incoming_properties_typeProperties_scope')]",
+					"events": [
+						"Microsoft.Storage.BlobCreated"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_usf_orders_auto')]"
 			]
 		}
 	]

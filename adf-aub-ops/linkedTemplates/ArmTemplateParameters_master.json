@@ -62,6 +62,12 @@
 		"tr_menus_retry_0815_properties_pl_menus_daily_parameters_missingSeverity": {
 			"value": "ERROR"
 		},
+		"tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName": {
+			"value": "@triggerBody().fileName"
+		},
+		"tr_usf_orders_incoming_properties_typeProperties_scope": {
+			"value": "/subscriptions/8e1251cd-d0c0-4293-8898-73a6a980f05e/resourceGroups/rg-data-pipeline/providers/Microsoft.Storage/storageAccounts/aubdatain"
+		},
 		"containerUri": {
 			"value": ""
 		},

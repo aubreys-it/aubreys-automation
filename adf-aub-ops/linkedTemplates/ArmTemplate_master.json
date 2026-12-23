@@ -83,6 +83,14 @@
 			"type": "string",
 			"defaultValue": "ERROR"
 		},
+		"tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName": {
+			"type": "string",
+			"defaultValue": "@triggerBody().fileName"
+		},
+		"tr_usf_orders_incoming_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/8e1251cd-d0c0-4293-8898-73a6a980f05e/resourceGroups/rg-data-pipeline/providers/Microsoft.Storage/storageAccounts/aubdatain"
+		},
 		"containerUri": {
 			"type": "string",
 			"metadata": "URI to storage account containing linked ARM templates"
@@ -160,6 +168,12 @@
 				"parameters": {
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
+					},
+					"tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName": {
+						"value": "[parameters('tr_usf_orders_incoming_properties_pl_usf_orders_auto_parameters_fileName')]"
+					},
+					"tr_usf_orders_incoming_properties_typeProperties_scope": {
+						"value": "[parameters('tr_usf_orders_incoming_properties_typeProperties_scope')]"
 					},
 					"tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer": {
 						"value": "[parameters('tr_ig_ingest_orders_daily_properties_pl_ig_ingest_master_parameters_sourceContainer')]"
