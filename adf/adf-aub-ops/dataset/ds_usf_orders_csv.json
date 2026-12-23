@@ -1,0 +1,40 @@
+{
+    "name": "ds_usf_orders_csv",
+    "properties": {
+        "linkedServiceName": {
+            "referenceName": "ls_adls_aubdatain",
+            "type": "LinkedServiceReference"
+        },
+        "annotations": [],
+        "type": "DelimitedText",
+        "schema": [],
+        "parameters": {
+            "filePath": {
+                "type": "string"
+            }
+        },
+        "typeProperties": {
+            "location": {
+                "type": "AzureBlobFSLocation",
+                "fileName": {
+                    "value": "@last(split(dataset().filePath, '/'))",
+                    "type": "Expression"
+                },
+                "folderPath": {
+                    "value": "@substring(dataset().filePath, 0, lastIndexOf(dataset().filePath, '/'))",
+                    "type": "Expression"
+                },
+                "fileSystem": "usfoods"
+            },
+            "columnDelimiter": ",",
+            "encodingName": "UTF-8",
+            "escapeChar": "\"",
+            "quoteChar": "\"",
+            "firstRowAsHeader": false,
+            "nullValue": ""
+        },
+        "folder": {
+            "name": "usfoods"
+        }
+    }
+}
