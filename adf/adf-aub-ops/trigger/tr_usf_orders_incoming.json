@@ -2,7 +2,7 @@
 	"name": "tr_usf_orders_incoming",
 	"properties": {
 		"annotations": [],
-		"runtimeState": "Stopped",
+		"runtimeState": "Started",
 		"pipelines": [
 			{
 				"pipelineReference": {
