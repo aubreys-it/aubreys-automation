@@ -1,0 +1,12 @@
+{
+    "name": "ls_fn_usf_etl",
+    "properties": {
+        "type": "AzureFunction",
+        "annotations": [],
+        "typeProperties": {
+            "functionAppUrl": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize",
+            "authentication": "MSI",
+            "resourceId": "api://bd20db00-326c-4bc7-8df8-77e09bce6a6e"
+        }
+    }
+}
