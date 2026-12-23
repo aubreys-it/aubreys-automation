@@ -1,0 +1,18 @@
+{
+	"name": "tr_usf_orders_incoming",
+	"properties": {
+		"annotations": [],
+		"runtimeState": "Stopped",
+		"pipelines": [],
+		"type": "BlobEventsTrigger",
+		"typeProperties": {
+			"blobPathBeginsWith": "/usfoods/blobs/orders/incoming/",
+			"blobPathEndsWith": ".csv",
+			"ignoreEmptyBlobs": true,
+			"scope": "/subscriptions/8e1251cd-d0c0-4293-8898-73a6a980f05e/resourceGroups/rg-data-pipeline/providers/Microsoft.Storage/storageAccounts/aubdatain",
+			"events": [
+				"Microsoft.Storage.BlobCreated"
+			]
+		}
+	}
+}
