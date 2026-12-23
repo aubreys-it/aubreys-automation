@@ -8,11 +8,17 @@
 		"ls_fn_ig_etl_functionKey": {
 			"value": ""
 		},
+		"ls_fn_usf_etl_functionKey": {
+			"value": ""
+		},
 		"ls_adls_aubdatain_properties_typeProperties_url": {
 			"value": "https://aubdatain.dfs.core.windows.net/"
 		},
 		"ls_fn_ig_etl_properties_typeProperties_functionAppUrl": {
 			"value": "https://aub-ig-etl-btfsheaedcfuhyby.eastus-01.azurewebsites.net"
+		},
+		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
+			"value": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"value": "https://kv-aub-automation.vault.azure.net/"

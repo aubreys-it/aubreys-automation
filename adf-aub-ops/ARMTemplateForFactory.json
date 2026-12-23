@@ -11,6 +11,10 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'functionKey' of 'ls_fn_ig_etl'"
 		},
+		"ls_fn_usf_etl_functionKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'functionKey' of 'ls_fn_usf_etl'"
+		},
 		"ls_adls_aubdatain_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://aubdatain.dfs.core.windows.net/"
@@ -18,6 +22,10 @@
 		"ls_fn_ig_etl_properties_typeProperties_functionAppUrl": {
 			"type": "string",
 			"defaultValue": "https://aub-ig-etl-btfsheaedcfuhyby.eastus-01.azurewebsites.net"
+		},
+		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"type": "string",
@@ -3849,6 +3857,227 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/pl_usf_ingest_orders')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "US Foods order CSV (any encoding) -> UTF-8 copy in blob -> stg.usf_history -> usf.history. dryRun checks everything and inserts nothing.",
+				"activities": [
+					{
+						"name": "normalize_to_utf8",
+						"type": "AzureFunctionActivity",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"functionName": "orders/normalize",
+							"body": {
+								"value": "@json(concat('{\"storageAccount\":\"aubdatain\",\"container\":\"usfoods\",\"rawBlob\":\"orders/incoming/', pipeline().parameters.fileName, '\",\"utf8Blob\":\"orders/utf8/', pipeline().parameters.fileName, '\"}'))",
+								"type": "Expression"
+							},
+							"headers": {
+								"Content-Type": "application/json"
+							},
+							"method": "POST"
+						},
+						"linkedServiceName": {
+							"referenceName": "ls_fn_usf_etl",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "stop_if_unusable",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "normalize_to_utf8",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@not(activity('normalize_to_utf8').output.ok)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "fail_unusable_file",
+									"type": "Fail",
+									"dependsOn": [],
+									"userProperties": [],
+									"typeProperties": {
+										"message": {
+											"value": "@activity('normalize_to_utf8').output.error",
+											"type": "Expression"
+										},
+										"errorCode": "USF_FILE_UNUSABLE"
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "copy_to_staging",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "stop_if_unusable",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": false
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings",
+									"skipLineCount": 1
+								}
+							},
+							"sink": {
+								"type": "AzureSqlSink",
+								"preCopyScript": "DELETE FROM stg.usf_history;",
+								"writeBehavior": "insert",
+								"sqlWriterUseTableLock": false
+							},
+							"enableStaging": false,
+							"translator": {
+								"value": "@activity('normalize_to_utf8').output.columnMapping",
+								"type": "Expression"
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_usf_orders_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"filePath": {
+										"value": "@activity('normalize_to_utf8').output.utf8Blob",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_sql_stg_table",
+								"type": "DatasetReference",
+								"parameters": {
+									"tableName": "usf_history"
+								}
+							}
+						]
+					},
+					{
+						"name": "load_history",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "copy_to_staging",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderStoredProcedureName": "usf.usp_load_history",
+								"storedProcedureParameters": {
+									"dryRun": {
+										"type": "Boolean",
+										"value": {
+											"value": "@pipeline().parameters.dryRun",
+											"type": "Expression"
+										}
+									},
+									"expectedRows": {
+										"type": "Int32",
+										"value": {
+											"value": "@activity('normalize_to_utf8').output.rowCount",
+											"type": "Expression"
+										}
+									},
+									"allowDuplicates": {
+										"type": "Boolean",
+										"value": {
+											"value": "@pipeline().parameters.allowDuplicates",
+											"type": "Expression"
+										}
+									}
+								},
+								"queryTimeout": "00:10:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_sql_domesday",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": true
+						}
+					}
+				],
+				"concurrency": 1,
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"fileName": {
+						"type": "string"
+					},
+					"dryRun": {
+						"type": "bool",
+						"defaultValue": true
+					},
+					"allowDuplicates": {
+						"type": "bool",
+						"defaultValue": false
+					}
+				},
+				"folder": {
+					"name": "usfoods"
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_fn_usf_etl')]",
+				"[concat(variables('factoryId'), '/datasets/ds_usf_orders_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_sql_stg_table')]",
+				"[concat(variables('factoryId'), '/datasets/ds_sql_domesday')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_aubdatain_binary')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -4195,6 +4424,50 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_usf_orders_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_aubdatain",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"filePath": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "usfoods"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@last(split(dataset().filePath, '/'))",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@substring(dataset().filePath, 0, lastIndexOf(dataset().filePath, '/'))",
+							"type": "Expression"
+						},
+						"fileSystem": "usfoods"
+					},
+					"columnDelimiter": ",",
+					"encodingName": "UTF-8",
+					"escapeChar": "\"",
+					"firstRowAsHeader": false,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_aubdatain')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ls_adls_aubdatain')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -4222,6 +4495,25 @@
 					"functionKey": {
 						"type": "SecureString",
 						"value": "[parameters('ls_fn_ig_etl_functionKey')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_fn_usf_etl')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureFunction",
+				"typeProperties": {
+					"functionAppUrl": "[parameters('ls_fn_usf_etl_properties_typeProperties_functionAppUrl')]",
+					"authentication": "MSI",
+					"resourceId": "api://bd20db00-326c-4bc7-8df8-77e09bce6a6e",
+					"functionKey": {
+						"type": "SecureString",
+						"value": "[parameters('ls_fn_usf_etl_functionKey')]"
 					}
 				}
 			},

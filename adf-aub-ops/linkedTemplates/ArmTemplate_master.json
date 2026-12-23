@@ -11,6 +11,10 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'functionKey' of 'ls_fn_ig_etl'"
 		},
+		"ls_fn_usf_etl_functionKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'functionKey' of 'ls_fn_usf_etl'"
+		},
 		"ls_adls_aubdatain_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://aubdatain.dfs.core.windows.net/"
@@ -18,6 +22,10 @@
 		"ls_fn_ig_etl_properties_typeProperties_functionAppUrl": {
 			"type": "string",
 			"defaultValue": "https://aub-ig-etl-btfsheaedcfuhyby.eastus-01.azurewebsites.net"
+		},
+		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"type": "string",
@@ -105,11 +113,17 @@
 					"ls_fn_ig_etl_functionKey": {
 						"value": "[parameters('ls_fn_ig_etl_functionKey')]"
 					},
+					"ls_fn_usf_etl_functionKey": {
+						"value": "[parameters('ls_fn_usf_etl_functionKey')]"
+					},
 					"ls_adls_aubdatain_properties_typeProperties_url": {
 						"value": "[parameters('ls_adls_aubdatain_properties_typeProperties_url')]"
 					},
 					"ls_fn_ig_etl_properties_typeProperties_functionAppUrl": {
 						"value": "[parameters('ls_fn_ig_etl_properties_typeProperties_functionAppUrl')]"
+					},
+					"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
+						"value": "[parameters('ls_fn_usf_etl_properties_typeProperties_functionAppUrl')]"
 					},
 					"ls_kv_automation_properties_typeProperties_baseUrl": {
 						"value": "[parameters('ls_kv_automation_properties_typeProperties_baseUrl')]"

@@ -11,6 +11,10 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'functionKey' of 'ls_fn_ig_etl'"
 		},
+		"ls_fn_usf_etl_functionKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'functionKey' of 'ls_fn_usf_etl'"
+		},
 		"ls_adls_aubdatain_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://aubdatain.dfs.core.windows.net/"
@@ -18,6 +22,10 @@
 		"ls_fn_ig_etl_properties_typeProperties_functionAppUrl": {
 			"type": "string",
 			"defaultValue": "https://aub-ig-etl-btfsheaedcfuhyby.eastus-01.azurewebsites.net"
+		},
+		"ls_fn_usf_etl_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://aub-usf-etl.azurewebsites.net/api/orders/normalize"
 		},
 		"ls_kv_automation_properties_typeProperties_baseUrl": {
 			"type": "string",
@@ -76,6 +84,25 @@
 					"functionKey": {
 						"type": "SecureString",
 						"value": "[parameters('ls_fn_ig_etl_functionKey')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_fn_usf_etl')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureFunction",
+				"typeProperties": {
+					"functionAppUrl": "[parameters('ls_fn_usf_etl_properties_typeProperties_functionAppUrl')]",
+					"authentication": "MSI",
+					"resourceId": "api://bd20db00-326c-4bc7-8df8-77e09bce6a6e",
+					"functionKey": {
+						"type": "SecureString",
+						"value": "[parameters('ls_fn_usf_etl_functionKey')]"
 					}
 				}
 			},
@@ -421,6 +448,50 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_usf_orders_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_aubdatain",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"filePath": {
+						"type": "string"
+					}
+				},
+				"folder": {
+					"name": "usfoods"
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@last(split(dataset().filePath, '/'))",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@substring(dataset().filePath, 0, lastIndexOf(dataset().filePath, '/'))",
+							"type": "Expression"
+						},
+						"fileSystem": "usfoods"
+					},
+					"columnDelimiter": ",",
+					"encodingName": "UTF-8",
+					"escapeChar": "\"",
+					"firstRowAsHeader": false,
+					"quoteChar": "\""
+				},
+				"schema": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_aubdatain')]"
 			]
 		},
 		{
@@ -2617,85 +2688,46 @@
 			]
 		},
 		{
-			"name": "[concat(parameters('factoryName'), '/ds_ig_sftp_mi_exp')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_sftp_ig",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"nn": {
-						"type": "string"
-					}
-				},
-				"folder": {
-					"name": "infogenesis"
-				},
-				"annotations": [],
-				"type": "Binary",
-				"typeProperties": {
-					"location": {
-						"type": "SftpLocation",
-						"fileName": "MI_Exp.txt",
-						"folderPath": {
-							"value": "@concat('Export/', dataset().nn)",
-							"type": "Expression"
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_sftp_ig')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_ig_ingest_location')]",
+			"name": "[concat(parameters('factoryName'), '/pl_usf_ingest_orders')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
 			"properties": {
-				"description": "Run every enabled file in ig.etl_file_config for one location folder.",
+				"description": "US Foods order CSV (any encoding) -> UTF-8 copy in blob -> stg.usf_history -> usf.history. dryRun checks everything and inserts nothing.",
 				"activities": [
 					{
-						"name": "Lookup_FileConfig",
-						"type": "Lookup",
+						"name": "normalize_to_utf8",
+						"type": "AzureFunctionActivity",
 						"dependsOn": [],
 						"policy": {
-							"timeout": "0.01:00:00",
+							"timeout": "0.00:10:00",
 							"retry": 1,
-							"retryIntervalInSeconds": 120,
+							"retryIntervalInSeconds": 30,
 							"secureOutput": false,
 							"secureInput": false
 						},
 						"userProperties": [],
 						"typeProperties": {
-							"source": {
-								"type": "AzureSqlSource",
-								"sqlReaderQuery": {
-									"value": "SELECT fileName, fileType, fileCode, stagingTable, loadProc, columnMapping, isRequired\nFROM ig.etl_file_config\nWHERE sourceSystem = '@{pipeline().parameters.sourceContainer}'\n  AND subject = '@{pipeline().parameters.subject}'\n  AND isEnabled = 1\nORDER BY loadOrder, fileName;",
-									"type": "Expression"
-								},
-								"queryTimeout": "00:05:00",
-								"partitionOption": "None"
+							"functionName": "orders/normalize",
+							"body": {
+								"value": "@json(concat('{\"storageAccount\":\"aubdatain\",\"container\":\"usfoods\",\"rawBlob\":\"orders/incoming/', pipeline().parameters.fileName, '\",\"utf8Blob\":\"orders/utf8/', pipeline().parameters.fileName, '\"}'))",
+								"type": "Expression"
 							},
-							"dataset": {
-								"referenceName": "ds_domesday_table",
-								"type": "DatasetReference",
-								"parameters": {
-									"schemaName": "ig",
-									"tableName": "etl_file_config"
-								}
+							"headers": {
+								"Content-Type": "application/json"
 							},
-							"firstRowOnly": false
+							"method": "POST"
+						},
+						"linkedServiceName": {
+							"referenceName": "ls_fn_usf_etl",
+							"type": "LinkedServiceReference"
 						}
 					},
 					{
-						"name": "ForEach_File",
-						"type": "ForEach",
+						"name": "stop_if_unusable",
+						"type": "IfCondition",
 						"dependsOn": [
 							{
-								"activity": "Lookup_FileConfig",
+								"activity": "normalize_to_utf8",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -2703,667 +2735,35 @@
 						],
 						"userProperties": [],
 						"typeProperties": {
-							"items": {
-								"value": "@activity('Lookup_FileConfig').output.value",
+							"expression": {
+								"value": "@not(activity('normalize_to_utf8').output.ok)",
 								"type": "Expression"
 							},
-							"isSequential": true,
-							"activities": [
+							"ifTrueActivities": [
 								{
-									"name": "Exec_IngestFile",
-									"type": "ExecutePipeline",
+									"name": "fail_unusable_file",
+									"type": "Fail",
 									"dependsOn": [],
-									"policy": {
-										"secureInput": false
-									},
 									"userProperties": [],
 									"typeProperties": {
-										"pipeline": {
-											"referenceName": "pl_ig_ingest_file",
-											"type": "PipelineReference"
+										"message": {
+											"value": "@activity('normalize_to_utf8').output.error",
+											"type": "Expression"
 										},
-										"waitOnCompletion": true,
-										"parameters": {
-											"sourceContainer": {
-												"value": "@pipeline().parameters.sourceContainer",
-												"type": "Expression"
-											},
-											"subject": {
-												"value": "@pipeline().parameters.subject",
-												"type": "Expression"
-											},
-											"locFolder": {
-												"value": "@pipeline().parameters.locFolder",
-												"type": "Expression"
-											},
-											"fileName": {
-												"value": "@item().fileName",
-												"type": "Expression"
-											},
-											"fileType": {
-												"value": "@item().fileType",
-												"type": "Expression"
-											},
-											"fileCode": {
-												"value": "@item().fileCode",
-												"type": "Expression"
-											},
-											"stagingTable": {
-												"value": "@item().stagingTable",
-												"type": "Expression"
-											},
-											"loadProc": {
-												"value": "@item().loadProc",
-												"type": "Expression"
-											},
-											"columnMapping": {
-												"value": "@item().columnMapping",
-												"type": "Expression"
-											},
-											"isRequired": {
-												"value": "@item().isRequired",
-												"type": "Expression"
-											},
-											"businessDate": {
-												"value": "@pipeline().parameters.businessDate",
-												"type": "Expression"
-											}
-										}
+										"errorCode": "USF_FILE_UNUSABLE"
 									}
 								}
 							]
 						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"sourceContainer": {
-						"type": "string",
-						"defaultValue": "infogenesis"
-					},
-					"subject": {
-						"type": "string",
-						"defaultValue": "orders"
-					},
-					"locFolder": {
-						"type": "string"
-					},
-					"businessDate": {
-						"type": "string",
-						"defaultValue": "auto"
-					}
-				},
-				"folder": {
-					"name": "infogenesis"
-				},
-				"annotations": []
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_domesday_table')]",
-				"[concat(variables('factoryId'), '/pipelines/pl_ig_ingest_file')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/pl_menus_ingest_store')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "Set raw folder",
-						"type": "SetVariable",
-						"dependsOn": [],
-						"policy": {
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"variableName": "rawFolder",
-							"value": {
-								"value": "@concat('menu_items/raw/', formatDateTime(utcNow(), 'yyyy/MM/dd'))",
-								"type": "Expression"
-							}
-						}
 					},
 					{
-						"name": "Check IG file",
-						"type": "GetMetadata",
+						"name": "copy_to_staging",
+						"type": "Copy",
 						"dependsOn": [
 							{
-								"activity": "Set raw folder",
+								"activity": "stop_if_unusable",
 								"dependencyConditions": [
 									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"timeout": "0.00:02:00",
-							"retry": 2,
-							"retryIntervalInSeconds": 60
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"dataset": {
-								"referenceName": "ds_ig_sftp_mi_exp",
-								"type": "DatasetReference",
-								"parameters": {
-									"nn": {
-										"value": "@pipeline().parameters.nn",
-										"type": "Expression"
-									}
-								}
-							},
-							"fieldList": [
-								"exists",
-								"lastModified",
-								"size"
-							],
-							"storeSettings": {
-								"type": "SftpReadSettings",
-								"recursive": false
-							},
-							"formatSettings": {
-								"type": "BinaryReadSettings"
-							}
-						}
-					},
-					{
-						"name": "File state",
-						"type": "Switch",
-						"dependsOn": [
-							{
-								"activity": "Check IG file",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"userProperties": [],
-						"typeProperties": {
-							"on": {
-								"value": "@if(not(activity('Check IG file').output.exists), 'missing', if(less(ticks(coalesce(activity('Check IG file').output?.lastModified, utcNow())), ticks(addHours(utcNow(), mul(-1, pipeline().parameters.maxFileAgeHours)))), 'stale', 'ok'))",
-								"type": "Expression"
-							},
-							"cases": [
-								{
-									"value": "missing",
-									"activities": [
-										{
-											"name": "Log missing file",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ops.usp_log_event",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"domainCode": {
-														"value": "menus",
-														"type": "String"
-													},
-													"code": {
-														"value": "FILE_MISSING",
-														"type": "String"
-													},
-													"message": {
-														"value": {
-															"value": "@concat('Store ', pipeline().parameters.nn, ': no MI_Exp.txt in /Export/', pipeline().parameters.nn, ' on the IG SFTP')",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"severity": {
-														"value": {
-															"value": "@pipeline().parameters.missingSeverity",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"step": {
-														"value": "ingest",
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										}
-									]
-								},
-								{
-									"value": "stale",
-									"activities": [
-										{
-											"name": "Log stale file",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ops.usp_log_event",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"domainCode": {
-														"value": "menus",
-														"type": "String"
-													},
-													"code": {
-														"value": "FILE_STALE",
-														"type": "String"
-													},
-													"message": {
-														"value": {
-															"value": "@concat('Store ', pipeline().parameters.nn, ': MI_Exp.txt was last updated ', activity('Check IG file').output.lastModified, ' UTC')",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"severity": {
-														"value": {
-															"value": "@pipeline().parameters.missingSeverity",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"step": {
-														"value": "ingest",
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										}
-									]
-								},
-								{
-									"value": "ok",
-									"activities": [
-										{
-											"name": "Copy raw file",
-											"type": "Copy",
-											"dependsOn": [],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 2,
-												"retryIntervalInSeconds": 60
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"source": {
-													"type": "BinarySource",
-													"storeSettings": {
-														"type": "SftpReadSettings",
-														"recursive": false,
-														"disableChunking": false
-													}
-												},
-												"sink": {
-													"type": "BinarySink",
-													"storeSettings": {
-														"type": "AzureBlobFSWriteSettings"
-													}
-												},
-												"enableStaging": false
-											},
-											"inputs": [
-												{
-													"referenceName": "ds_ig_sftp_mi_exp",
-													"type": "DatasetReference",
-													"parameters": {
-														"nn": {
-															"value": "@pipeline().parameters.nn",
-															"type": "Expression"
-														}
-													}
-												}
-											],
-											"outputs": [
-												{
-													"referenceName": "ds_datain_binary",
-													"type": "DatasetReference",
-													"parameters": {
-														"folderPath": {
-															"value": "@variables('rawFolder')",
-															"type": "Expression"
-														},
-														"fileName": {
-															"value": "@concat(pipeline().parameters.nn, '_MI_Exp.txt')",
-															"type": "Expression"
-														}
-													}
-												}
-											]
-										},
-										{
-											"name": "Record arrival",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [
-												{
-													"activity": "Copy raw file",
-													"dependencyConditions": [
-														"Succeeded"
-													]
-												}
-											],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ops.usp_record_arrival",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"domainCode": {
-														"value": "menus",
-														"type": "String"
-													},
-													"feedCode": {
-														"value": "MI_Exp",
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"sourceModifiedUtc": {
-														"value": {
-															"value": "@activity('Check IG file').output.lastModified",
-															"type": "Expression"
-														},
-														"type": "DateTime"
-													},
-													"sourcePath": {
-														"value": {
-															"value": "@concat('infogenesis/', variables('rawFolder'), '/', pipeline().parameters.nn, '_MI_Exp.txt')",
-															"type": "Expression"
-														},
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										},
-										{
-											"name": "Parse file",
-											"type": "AzureFunctionActivity",
-											"dependsOn": [
-												{
-													"activity": "Record arrival",
-													"dependencyConditions": [
-														"Succeeded"
-													]
-												}
-											],
-											"policy": {
-												"timeout": "0.00:05:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"functionName": "mi-export/parse",
-												"body": {
-													"value": "@json(concat('{\"runId\":\"', pipeline().parameters.runId, '\",\"storageAccount\":\"aubdatain\",\"container\":\"infogenesis\",\"rawBlob\":\"', variables('rawFolder'), '/', pipeline().parameters.nn, '_MI_Exp.txt', '\",\"outputPrefix\":\"menu_items/parsed/', pipeline().parameters.runId, '\",\"locId\":', string(pipeline().parameters.locId), ',\"rejectThresholdPct\":', string(pipeline().parameters.rejectThresholdPct), '}'))",
-													"type": "Expression"
-												},
-												"headers": {},
-												"method": "POST"
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_fn_ig_etl",
-												"type": "LinkedServiceReference"
-											}
-										},
-										{
-											"name": "Log parse result",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [
-												{
-													"activity": "Parse file",
-													"dependencyConditions": [
-														"Succeeded"
-													]
-												}
-											],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ig.usp_log_parse_result",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"result": {
-														"value": {
-															"value": "@string(activity('Parse file').output)",
-															"type": "Expression"
-														},
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										},
-										{
-											"name": "Log copy failure",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [
-												{
-													"activity": "Copy raw file",
-													"dependencyConditions": [
-														"Failed"
-													]
-												}
-											],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ops.usp_log_event",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"domainCode": {
-														"value": "menus",
-														"type": "String"
-													},
-													"code": {
-														"value": "LOAD_FAILED",
-														"type": "String"
-													},
-													"message": {
-														"value": {
-															"value": "@concat('Store ', pipeline().parameters.nn, ': could not copy MI_Exp.txt from IG SFTP: ', activity('Copy raw file').error.message)",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"step": {
-														"value": "ingest",
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										},
-										{
-											"name": "Log parser failure",
-											"type": "SqlServerStoredProcedure",
-											"dependsOn": [
-												{
-													"activity": "Parse file",
-													"dependencyConditions": [
-														"Failed"
-													]
-												}
-											],
-											"policy": {
-												"timeout": "0.00:10:00",
-												"retry": 1,
-												"retryIntervalInSeconds": 30,
-												"secureOutput": false,
-												"secureInput": false
-											},
-											"userProperties": [],
-											"typeProperties": {
-												"storedProcedureName": "ops.usp_log_event",
-												"storedProcedureParameters": {
-													"runId": {
-														"value": {
-															"value": "@pipeline().parameters.runId",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"domainCode": {
-														"value": "menus",
-														"type": "String"
-													},
-													"code": {
-														"value": "PARSE_FAILED",
-														"type": "String"
-													},
-													"message": {
-														"value": {
-															"value": "@concat('Store ', pipeline().parameters.nn, ': parser function call failed: ', activity('Parse file').error.message)",
-															"type": "Expression"
-														},
-														"type": "String"
-													},
-													"locId": {
-														"value": {
-															"value": "@pipeline().parameters.locId",
-															"type": "Expression"
-														},
-														"type": "Int32"
-													},
-													"step": {
-														"value": "parse",
-														"type": "String"
-													}
-												}
-											},
-											"linkedServiceName": {
-												"referenceName": "ls_sql_domesday_mi",
-												"type": "LinkedServiceReference"
-											}
-										}
-									]
-								}
-							]
-						}
-					},
-					{
-						"name": "Log SFTP failure",
-						"type": "SqlServerStoredProcedure",
-						"dependsOn": [
-							{
-								"activity": "Check IG file",
-								"dependencyConditions": [
-									"Failed"
 								]
 							}
 						],
@@ -3376,90 +2776,136 @@
 						},
 						"userProperties": [],
 						"typeProperties": {
-							"storedProcedureName": "ops.usp_log_event",
-							"storedProcedureParameters": {
-								"runId": {
-									"value": {
-										"value": "@pipeline().parameters.runId",
-										"type": "Expression"
-									},
-									"type": "String"
+							"source": {
+								"type": "DelimitedTextSource",
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": false
 								},
-								"domainCode": {
-									"value": "menus",
-									"type": "String"
-								},
-								"code": {
-									"value": "LOAD_FAILED",
-									"type": "String"
-								},
-								"message": {
-									"value": {
-										"value": "@concat('Store ', pipeline().parameters.nn, ': could not reach the IG SFTP: ', activity('Check IG file').error.message)",
-										"type": "Expression"
-									},
-									"type": "String"
-								},
-								"locId": {
-									"value": {
-										"value": "@pipeline().parameters.locId",
-										"type": "Expression"
-									},
-									"type": "Int32"
-								},
-								"step": {
-									"value": "ingest",
-									"type": "String"
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings",
+									"skipLineCount": 1
 								}
+							},
+							"sink": {
+								"type": "AzureSqlSink",
+								"preCopyScript": "DELETE FROM stg.usf_history;",
+								"writeBehavior": "insert",
+								"sqlWriterUseTableLock": false
+							},
+							"enableStaging": false,
+							"translator": {
+								"value": "@activity('normalize_to_utf8').output.columnMapping",
+								"type": "Expression"
 							}
 						},
-						"linkedServiceName": {
-							"referenceName": "ls_sql_domesday_mi",
-							"type": "LinkedServiceReference"
+						"inputs": [
+							{
+								"referenceName": "ds_usf_orders_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"filePath": {
+										"value": "@activity('normalize_to_utf8').output.utf8Blob",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_sql_stg_table",
+								"type": "DatasetReference",
+								"parameters": {
+									"tableName": "usf_history"
+								}
+							}
+						]
+					},
+					{
+						"name": "load_history",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "copy_to_staging",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.00:10:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderStoredProcedureName": "usf.usp_load_history",
+								"storedProcedureParameters": {
+									"dryRun": {
+										"type": "Boolean",
+										"value": {
+											"value": "@pipeline().parameters.dryRun",
+											"type": "Expression"
+										}
+									},
+									"expectedRows": {
+										"type": "Int32",
+										"value": {
+											"value": "@activity('normalize_to_utf8').output.rowCount",
+											"type": "Expression"
+										}
+									},
+									"allowDuplicates": {
+										"type": "Boolean",
+										"value": {
+											"value": "@pipeline().parameters.allowDuplicates",
+											"type": "Expression"
+										}
+									}
+								},
+								"queryTimeout": "00:10:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_sql_domesday",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": true
 						}
 					}
 				],
+				"concurrency": 1,
 				"policy": {
 					"elapsedTimeMetric": {}
 				},
 				"parameters": {
-					"runId": {
+					"fileName": {
 						"type": "string"
 					},
-					"locId": {
-						"type": "int"
+					"dryRun": {
+						"type": "bool",
+						"defaultValue": true
 					},
-					"nn": {
-						"type": "string"
-					},
-					"maxFileAgeHours": {
-						"type": "int",
-						"defaultValue": 20
-					},
-					"rejectThresholdPct": {
-						"type": "float",
-						"defaultValue": 1
-					},
-					"missingSeverity": {
-						"type": "string",
-						"defaultValue": "ERROR"
-					}
-				},
-				"variables": {
-					"rawFolder": {
-						"type": "String"
+					"allowDuplicates": {
+						"type": "bool",
+						"defaultValue": false
 					}
 				},
 				"folder": {
-					"name": "menus"
+					"name": "usfoods"
 				},
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_ig_sftp_mi_exp')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_sql_domesday_mi')]",
-				"[concat(variables('factoryId'), '/datasets/ds_datain_binary')]",
-				"[concat(variables('factoryId'), '/linkedServices/ls_fn_ig_etl')]"
+				"[concat(variables('factoryId'), '/linkedServices/ls_fn_usf_etl')]",
+				"[concat(variables('factoryId'), '/datasets/ds_usf_orders_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_sql_stg_table')]",
+				"[concat(variables('factoryId'), '/datasets/ds_sql_domesday')]"
 			]
 		}
 	]
