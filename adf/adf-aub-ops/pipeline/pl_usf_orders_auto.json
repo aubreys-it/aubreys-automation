@@ -1,0 +1,165 @@
+{
+    "name": "pl_usf_orders_auto",
+    "properties": {
+        "description": "Started by tr_usf_orders_incoming when a CSV lands in usfoods/orders/incoming. Real load (not a dry run), logged to ops and alerted on failure.",
+        "concurrency": 1,
+        "folder": {
+            "name": "usfoods"
+        },
+        "annotations": [],
+        "parameters": {
+            "fileName": {
+                "type": "string"
+            }
+        },
+        "activities": [
+            {
+                "name": "start_run_log",
+                "type": "SqlServerStoredProcedure",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.00:10:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_sql_domesday_mi",
+                    "type": "LinkedServiceReference"
+                },
+                "typeProperties": {
+                    "storedProcedureName": "ops.usp_run_start",
+                    "storedProcedureParameters": {
+                        "runId": {
+                            "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        },
+                        "domainCode": {
+                            "value": "usf_orders",
+                            "type": "String"
+                        },
+                        "pipelineName": {
+                            "value": {
+                                "value": "@pipeline().Pipeline",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        },
+                        "triggerName": {
+                            "value": {
+                                "value": "@pipeline().TriggerName",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        },
+                        "triggerType": {
+                            "value": {
+                                "value": "@pipeline().TriggerType",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "load_file",
+                "type": "ExecutePipeline",
+                "dependsOn": [
+                    {
+                        "activity": "start_run_log",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "pipeline": {
+                        "referenceName": "pl_usf_ingest_orders",
+                        "type": "PipelineReference"
+                    },
+                    "waitOnCompletion": true,
+                    "parameters": {
+                        "fileName": {
+                            "value": "@pipeline().parameters.fileName",
+                            "type": "Expression"
+                        },
+                        "dryRun": false,
+                        "allowDuplicates": false
+                    }
+                }
+            },
+            {
+                "name": "end_run_log",
+                "type": "SqlServerStoredProcedure",
+                "dependsOn": [
+                    {
+                        "activity": "load_file",
+                        "dependencyConditions": [
+                            "Completed"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.00:10:00",
+                    "retry": 1,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_sql_domesday_mi",
+                    "type": "LinkedServiceReference"
+                },
+                "typeProperties": {
+                    "storedProcedureName": "ops.usp_run_end",
+                    "storedProcedureParameters": {
+                        "runId": {
+                            "value": {
+                                "value": "@pipeline().RunId",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        },
+                        "failureMessage": {
+                            "value": {
+                                "value": "@if(empty(activity('load_file')?.error?.message), '', concat(pipeline().parameters.fileName, ': ', coalesce(activity('load_file')?.error?.message, '')))",
+                                "type": "Expression"
+                            },
+                            "type": "String"
+                        }
+                    }
+                }
+            },
+            {
+                "name": "send_notifications",
+                "type": "ExecutePipeline",
+                "dependsOn": [
+                    {
+                        "activity": "end_run_log",
+                        "dependencyConditions": [
+                            "Completed"
+                        ]
+                    }
+                ],
+                "typeProperties": {
+                    "pipeline": {
+                        "referenceName": "pl_ops_notify",
+                        "type": "PipelineReference"
+                    },
+                    "waitOnCompletion": true,
+                    "parameters": {
+                        "runId": {
+                            "value": "@pipeline().RunId",
+                            "type": "Expression"
+                        }
+                    }
+                }
+            }
+        ]
+    }
+}
